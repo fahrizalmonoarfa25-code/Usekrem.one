@@ -1,0 +1,17 @@
+{
+  "name": "USEKREM One",
+  "short_name": "USEKREM One",
+  "description": "Pelaporan kesehatan sekolah dan remaja, Dinas Kesehatan Kabupaten Gorontalo",
+  "lang": "id",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1F4A40",
+  "icons": [
+    { "src": "./ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./ikon/ikon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
