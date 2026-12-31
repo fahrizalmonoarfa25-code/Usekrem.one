@@ -18,7 +18,7 @@ function laporanRingkas(arg, i) {           // bentuk sama untuk daftar "laporan
 }
 function subJudul() { var id = dinas() ? ST.d.pkm : Sesi.me.pkm; return e(id ? 'Puskesmas ' + namaPkm(id) : 'Seluruh Kabupaten') + ' · ' + e(S.namaPeriode(ST.per, ST.tahun)); }
 function pilihPkm() { return dinas() ? pilih('dpkm', [{ v: '', t: 'Puskesmas: Semua' }].concat(pkmAktif().map(function (p) { return { v: p.id, t: 'Puskesmas ' + p.n }; })), ST.d.pkm, 'Puskesmas', 'kn') : ''; }
-function segJenjang() { return '<div class="seg" role="group" aria-label="Jenjang">' + [{ v: '', t: 'Semua' }].concat(S.JENJANG.map(function (x, i) { return { v: i, t: x.n }; })).map(function (x) { return '<button type="button" data-a="jen" data-v="' + x.v + '" aria-pressed="' + (String(ST.d.j === null ? '' : ST.d.j) === String(x.v)) + '">' + e(x.t) + '</button>'; }).join('') + '</div>'; }
+function pilihJenjang() { return pilih('jen', [{ v: '', t: 'Jenjang: Semua' }].concat(S.JENJANG.map(function (x, i) { return { v: i, t: 'Jenjang: ' + x.n }; })), ST.d.j === null ? '' : ST.d.j, 'Jenjang'); }
 function idsDash() { return dinas() ? (ST.d.pkm ? [ST.d.pkm] : BOOT.pkm.map(function (p) { return p.id; })) : [Sesi.me.pkm]; }
 function semuaId() { return BOOT.pkm.map(function (p) { return p.id; }); }
 var UbahDash = { dpkm: function (v) { ST.d.pkm = v; Router.gambar(true); } };
@@ -73,7 +73,7 @@ Halaman['dash-uks'] = {
     var sk = S.jumStrata(S.posisi(D[2].r, w.sampai), ids), str = S.jumSasaran('UKS', d.s, ids).str, ts = 0, tt = 0;
     var bs = bilahDaftar(S.JENJANG.map(function (x) { var v = S.STRATA.slice(1).reduce(function (a, s) { return a + (sk.sel[x.id + '_' + s.id] || 0); }, 0), t = str[x.id] || 0; ts += v; tt += t; return { n: x.n, p: S.persen(v, t), t: fmt(v) + ' / ' + fmt(t) }; }));
     var kst = kartu('Sekolah terstratifikasi', '', bs + '<p class="ket" style="margin-top:12px">Total ' + fmt(ts) + ' dari ' + fmt(tt) + ' sekolah (SD–SMA) sudah berstrata.</p>');
-    var head = kepala('Dashboard UKS', subJudul() + ' ' + pilData(g) + ' ' + penjaga(sas), pilihPeriode() + segJenjang() + pilihPkm());
+    var head = kepala('Dashboard UKS', subJudul() + ' ' + pilData(g) + ' ' + penjaga(sas), pilihPeriode() + pilihJenjang() + pilihPkm());
     var pp = S.agregat('UKS', d.r, Object.assign({ per: 'pkm' }, o));
     if (dinas()) {
       var rt = S.persen(S.agregat('UKS', d.r, o).sis, S.jumSasaran('UKS', d.s, semuaId(), j).sis);
@@ -93,7 +93,7 @@ Halaman['dash-spm'] = {
     var d = bentukDash(['SPM'], arguments)[0], w = S.rentang(ST.per), ids = idsDash(), one = ids.length === 1 ? ids[0] : null, jl = ST.d.jal, js = jl ? [jl] : S.JALUR.map(function (x) { return x.id; });
     var g = S.agregat('SPM', d.r, { dari: 1, sampai: w.sampai, pkm: one }), sas = S.jumSasaran('SPM', d.s, ids), v = S.jumlah(g, js), semua = S.jumlah(g, S.JALUR.map(function (x) { return x.id; }));
     var seg = S.JALUR.map(function (x, i) { return { n: x.p, v: g[x.id], w: WARNA[i] }; }), nl = jl ? S.JALUR.filter(function (x) { return x.id === jl; })[0].p : 'Semua jalur', kum = S.namaKum(w.sampai) + ' ' + ST.tahun;
-    var head = kepala('Dashboard SPM', subJudul() + ' ' + pilData(g) + ' ' + penjaga(sas), pilihPeriode() + pilihPkm()) + '<div class="saring">' + chip('jal', [{ v: '', t: 'Semua Jalur' }].concat(S.JALUR.map(function (x) { return { v: x.id, t: x.p }; })), jl) + '</div>';
+    var head = kepala('Dashboard SPM', subJudul() + ' ' + pilData(g) + ' ' + penjaga(sas), pilihPeriode() + pilih('jal', [{ v: '', t: 'Jalur: Semua' }].concat(S.JALUR.map(function (x) { return { v: x.id, t: 'Jalur: ' + x.p }; })), jl || '', 'Jalur') + pilihPkm());
     var k4 = '<div class="kpi4">' + kpi('Jumlah layanan', pct(S.persen(v, sas.tot)), 'terhadap sasaran', 'percent') + kpi('Total pelayanan', fmt(v), kum, 'medical_services') + kpi('Sasaran SPM', fmt(sas.tot), 'Setahun ' + ST.tahun, 'groups') + kpi('Sisa sasaran', fmt(Math.max(0, sas.tot - v)), v > sas.tot && sas.tot ? 'Melebihi ' + fmt(v - sas.tot) : 'belum terlayani', 'pending_actions') + '</div>';
     var seri = deret('SPM', d.r, w.sampai, { pkm: one }, function (x) { return S.jumlah(x, js); });
     var kg = kartu('Pelayanan per bulan', e(nl) + ', tahun ' + ST.tahun, garis([{ n: 'Pelayanan', w: '#1F4A40', v: seri }], bulanAda(w.sampai)));

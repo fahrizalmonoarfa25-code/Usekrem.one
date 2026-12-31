@@ -3,7 +3,7 @@
  * Halaman hanya memakai Q()/T() dan tidak pernah memanggil fetch langsung.
  * ===================================================================== */
 'use strict';
-var S = SKEMA, VERSI_APP = '1.8.0';
+var S = SKEMA, VERSI_APP = '1.9.0';
 
 /* ---------- pembantu tampilan */
 function $(s, r) { return (r || document).querySelector(s); }
@@ -149,7 +149,7 @@ var Halaman = {}, Router = {
     var h = Halaman[id], el = $('#isi'), seq = ++this.seq, ganti = id !== this.id; this.id = id; document.title = h.judul + ' · USEKREM One';
     if (ganti) { $$('#sisi a').forEach(function (a) { if (a.getAttribute('href') === '#/' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); document.body.classList.remove('laci'); if (h.masuk) h.masuk(); }
     var perlu = h.muat ? h.muat() : [], siap = perlu.map(function (x) { return Data.intip(x[0], x[1]); });
-    var tampil = function (d) { if (seq !== me.seq) return; var y = window.scrollY; el.innerHTML = h.html.apply(h, d); el.classList.remove('redup'); if (h.pasang) h.pasang(el); window.scrollTo(0, ganti && !tetap ? 0 : y); lonceng(); };
+    var tampil = function (d) { if (seq !== me.seq) return; var y = window.scrollY, main = (ganti || !me.diam) && /^(dash-|ang-rekap)/.test(id); me.diam = false; el.classList.toggle('gerak', /^(dash-|ang-rekap)/.test(id)); el.classList.toggle('hidup', main); el.classList.toggle('baru', main && ganti); el.innerHTML = h.html.apply(h, d); if (main) hitungNaik(el); el.classList.remove('redup'); if (h.pasang) h.pasang(el); window.scrollTo(0, ganti && !tetap ? 0 : y); lonceng(); };
     if (siap.every(function (x) { return x !== undefined; })) { tampil(siap); perlu.forEach(function (x) { Q(x[0], x[1]); }); return; }
     var tk = setTimeout(function () { if (seq === me.seq) { if (ganti || !el.children.length) el.innerHTML = kerangka(h); else el.classList.add('redup'); } }, 90);
     Promise.all(perlu.map(function (x) { return Q(x[0], x[1]); })).then(function (d) { clearTimeout(tk); tampil(d); }, function (er) {
@@ -158,8 +158,19 @@ var Halaman = {}, Router = {
     });
   },
   /* data latar berubah: gambar ulang tanpa mengganggu orang yang sedang mengetik */
-  segar: debounce(function () { var h = Halaman[Router.id], a = document.activeElement; if (!BOOT || !h || $('#modal') || (h.jaga && h.jaga()) || (a && a.closest('#isi') && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return; Router.gambar(true); }, 120)
+  /* hanya bila data yang berubah memang dipakai halaman ini; data menu lain tidak memicu gambar ulang */
+  segar: function (k) { var h = Halaman[this.id]; lonceng(); if (h && h.muat && h.muat().some(function (x) { return Data.k(x[0], x[1]) === k; })) this._segar(); },
+  _segar: debounce(function () { var h = Halaman[Router.id], a = document.activeElement; if (!BOOT || !h || $('#modal') || (h.jaga && h.jaga()) || (a && a.closest('#isi') && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return; Router.diam = true; Router.gambar(true); }, 120)
 };
+/* angka utama menghitung naik saat halaman dibuka; teks akhir selalu sama persis dengan aslinya */
+var _naik = 0;
+function hitungNaik(el) {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var id = ++_naik, l = $$('.kpi .ka b,.angka-besar b,.donat>div>b,.lp-kartu b', el).filter(function (b) { return !b.children.length; }).map(function (b) { var t = b.textContent, m = t.match(/\d[\d.]*(,\d+)?/); return m ? { b: b, t: t, a: t.slice(0, m.index), z: t.slice(m.index + m[0].length), v: parseFloat(m[0].replace(/\./g, '').replace(',', '.')), d: (m[1] || ',').length - 1 } : null; }).filter(function (x) { return x && x.v; });
+  l.forEach(function (x) { x.f = new Intl.NumberFormat('id-ID', { minimumFractionDigits: x.d, maximumFractionDigits: x.d }); });
+  var t0 = performance.now(), akhir = function () { l.forEach(function (x) { x.b.textContent = x.t; }); };
+  (function langkah(t) { if (id !== _naik) return akhir(); var p = Math.min(1, Math.max(0, (t - t0) / 800)), q = 1 - Math.pow(1 - p, 3); if (p >= 1) return akhir(); l.forEach(function (x) { x.b.textContent = x.a + x.f.format(x.v * q) + x.z; }); requestAnimationFrame(langkah); })(t0);
+}
 function kerangka(h) { return kepala(h.judul, 'Memuat data…', '') + '<div class="kpi4">' + Array(5).join('<div class="kartu rgk"></div>') + '</div><div class="kartu rgk besar"></div>'; }
 function logo2(k) { return '<span class="logo2 ' + (k || '') + '"><img src="img/logo-kabgor.png" alt="Pemerintah Kabupaten Gorontalo"><img src="img/logo-uks.png" alt="TRIAS UKS"></span>'; }
 function kepala(judul, sub, kanan) {
@@ -181,7 +192,7 @@ document.addEventListener('input', function (ev) {
 function pilihTahun() { return pilih('tahun', daftarTahun().map(function (t) { return { v: t, t: 'Tahun: ' + t }; }), ST.tahun, 'Tahun'); }
 function pilihBulan() { return pilih('bulan', S.BULAN.map(function (b, i) { return { v: i + 1, t: 'Bulan: ' + b }; }), ST.bulan, 'Bulan'); }
 function pilihPeriode() {
-  var p = ST.per; return pilihTahun() + '<div class="seg" role="group" aria-label="Jenis periode">' + [['B', 'Bulan'], ['T', 'Triwulan'], ['Y', 'Tahun']].map(function (x) { return '<button type="button" data-a="jper" data-v="' + x[0] + '" aria-pressed="' + (p.j === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+  var p = ST.per; return pilihTahun() + pilih('jper', [{ v: 'B', t: 'Periode: Bulanan' }, { v: 'T', t: 'Periode: Triwulan' }, { v: 'Y', t: 'Periode: Tahunan' }], p.j, 'Jenis periode') +
     (p.j === 'B' ? pilih('nper', S.BULAN.map(function (b, i) { return { v: i + 1, t: 'Bulan: ' + b }; }), p.n, 'Bulan') : p.j === 'T' ? pilih('nper', ['I', 'II', 'III', 'IV'].map(function (b, i) { return { v: i + 1, t: 'Triwulan ' + b }; }), p.n, 'Triwulan') : '');
 }
 var AksiUmum = {
@@ -252,9 +263,9 @@ var MENU = {
 };
 function kerangkaApp() {
   var m = Sesi.me, nm = dinas() ? 'Dinas Kesehatan' : 'Puskesmas ' + namaPkm(m.pkm);
-  $('#app').innerHTML = '<a class="lewati" href="#isi">Lewati ke isi</a><aside id="sisi" aria-label="Menu utama"><div class="merek"><img src="img/logo-uks.png" alt=""><div><b>USEKREM One</b><small>' + e(dinas() ? 'Kabupaten Gorontalo' : nm) + '</small></div></div><nav>' +
+  $('#app').innerHTML = '<a class="lewati" href="#isi">Lewati ke isi</a><aside id="sisi" aria-label="Menu utama"><div class="merek"><span class="lgk uks"><img src="img/logo-uks.png" alt=""><i></i></span><div><b>USEKREM One</b><small>' + e(dinas() ? 'Kabupaten Gorontalo' : nm) + '</small></div></div><nav>' +
     MENU[m.peran].map(function (g) { return '<h2>' + e(g.n) + '</h2>' + g.i.map(function (x) { return '<a href="#/' + x[0] + '">' + ik(x[2]) + '<span>' + e(x[1]) + '</span></a>'; }).join(''); }).join('') +
-    '</nav><div class="org"><div><img src="img/logo-kabgor.png" alt="Logo Kabupaten Gorontalo"><b>' + e(nm) + '</b></div><p>' + (dinas() ? 'Data kesehatan sekolah & remaja Kabupaten Gorontalo' : 'Pelaporan UKS & remaja Puskesmas') + '</p><button type="button" data-a="daerah">Profil Daerah</button></div></aside><div class="tirai" data-a="laci"></div><div id="utama"><main id="isi" tabindex="-1"></main><footer class="kaki"><span>© ' + hariIni().slice(0, 4) + ' USEKREM One · Dinas Kesehatan Kabupaten Gorontalo</span><span><button type="button" data-a="info" data-v="panduan">Panduan UKS</button><button type="button" data-a="info" data-v="privasi">Kebijakan Privasi</button><button type="button" data-a="info" data-v="bantuan">Bantuan Teknis</button></span></footer></div><div class="luring-bar" role="status">' + ik('cloud_off') + 'Tidak terhubung. Data yang tampil adalah data terakhir.</div>';
+    '</nav><div class="org"><div><span class="lgk kab"><img src="img/logo-kabgor.png" alt="Logo Kabupaten Gorontalo"><i></i></span><b>' + e(nm) + '</b></div><p>' + (dinas() ? 'Data kesehatan sekolah & remaja Kabupaten Gorontalo' : 'Pelaporan UKS & remaja Puskesmas') + '</p><button type="button" data-a="daerah">Profil Daerah</button></div></aside><div class="tirai" data-a="laci"></div><div id="utama"><main id="isi" tabindex="-1"></main><footer class="kaki"><span>© ' + hariIni().slice(0, 4) + ' USEKREM One · Dinas Kesehatan Kabupaten Gorontalo</span><span><button type="button" data-a="info" data-v="panduan">Panduan UKS</button><button type="button" data-a="info" data-v="privasi">Kebijakan Privasi</button><button type="button" data-a="info" data-v="bantuan">Bantuan Teknis</button></span></footer></div><div class="luring-bar" role="status">' + ik('cloud_off') + 'Tidak terhubung. Data yang tampil adalah data terakhir.</div>';
   Router.id = '';
 }
 /* Ambil lebih dulu semua data setahun saat senggang: setelah ini pindah menu tidak menunggu server. */
@@ -275,14 +286,14 @@ function mulai() {
     pakaiBoot(b); Data.pulih(); jalan();
     API.panggil('auth.boot', {}, { diam: true }).then(function (n) { if (JSON.stringify(n) !== JSON.stringify(b)) { pakaiBoot(n); kerangkaApp(); Router.gambar(true); } }).catch(function () { });
   } else {
-    $('#app').innerHTML = '<div class="awal"><img src="img/logo-uks.png" alt=""><p>Memuat USEKREM One…</p></div>';
-    API.panggil('auth.boot').then(function (n) { pakaiBoot(n); jalan(); }, function (er) { if (er.code !== 'AUTH_REQUIRED') { $('#app').innerHTML = '<div class="awal"><p>' + e(er.message) + '</p><button type="button" class="btn utama" data-a="mulai">Coba lagi</button></div>'; } });
+    Radar.buka();
+    API.panggil('auth.boot').then(function (n) { pakaiBoot(n); jalan(); Radar.tutup(); }, function (er) { Radar.tutup(); if (er.code !== 'AUTH_REQUIRED') { $('#app').innerHTML = '<div class="awal"><p>' + e(er.message) + '</p><button type="button" class="btn utama" data-a="mulai">Coba lagi</button></div>'; } });
   }
 }
 AksiUmum.mulai = mulai;
 function halMasuk() {
   document.title = 'Masuk · USEKREM One';
-  $('#app').innerHTML = '<div class="masuk"><section><h1>USEKREM One</h1><p>Usaha Kesehatan Sekolah &amp; Remaja Terintegrasi</p><figure><img src="img/ilustrasi.webp" alt="Ilustrasi kesehatan sekolah dan remaja"></figure><footer><span>Dinas Kesehatan Kabupaten Gorontalo</span><b>23 Puskesmas</b></footer></section><form id="fMasuk" novalidate>' + logo2() + '<h2>Selamat datang</h2><p class="ket">Masuk ke pusat kendali pelaporan 23 Puskesmas Kabupaten Gorontalo</p><div class="fld"><label for="un">Nama pengguna</label><input id="un" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="puskesmas.limboto"></div><div class="fld"><label for="pw">Kata sandi</label><div class="sandi"><input id="pw" name="password" type="password" autocomplete="current-password"><button type="button" class="ikb" data-a="lihatSandi" aria-label="Tampilkan kata sandi">' + ik('visibility') + '</button></div></div><p class="gl" id="glMasuk" role="alert"></p><button class="btn utama lebar">Masuk ' + ik('arrow_forward') + '</button><p class="ket">Login pertama? Anda akan diminta mengganti kata sandi sementara. Lupa kata sandi? Hubungi Admin Dinas Kesehatan.</p></form></div>';
+  $('#app').innerHTML = '<div class="masuk hal-login"><section><i class="bul"></i><i class="bul b"></i>' + BUTIR + judulHuruf('USEKREM One') + '<p>Usaha Kesehatan Sekolah &amp; Remaja Terintegrasi</p><figure>' + ADEGAN + '</figure>' + GARIS_EKG + '<footer><span>Dinas Kesehatan Kabupaten Gorontalo</span><b>23 Puskesmas</b></footer></section><form id="fMasuk" novalidate>' + logoGerak() + '<h2>Selamat datang</h2><p class="ket">Masuk ke pusat kendali pelaporan 23 Puskesmas Kabupaten Gorontalo</p><div class="fld"><label for="un">Nama pengguna</label><input id="un" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="puskesmas.limboto"></div><div class="fld"><label for="pw">Kata sandi</label><div class="sandi"><input id="pw" name="password" type="password" autocomplete="current-password"><button type="button" class="ikb" data-a="lihatSandi" aria-label="Tampilkan kata sandi">' + ik('visibility') + '</button></div></div><p class="gl" id="glMasuk" role="alert"></p><button class="btn utama lebar">Masuk ' + ik('arrow_forward') + '</button><p class="ket">Login pertama? Anda akan diminta mengganti kata sandi sementara. Lupa kata sandi? Hubungi Admin Dinas Kesehatan.</p></form></div>';
   $('#un').focus(); if (/^https/.test(CONFIG.GAS_URL)) fetch(CONFIG.GAS_URL + '?w=1', { mode: 'no-cors' }).catch(function () { });   // bangunkan server selagi mengetik
 }
 AksiUmum.lihatSandi = function (el) { var i = el.parentNode.querySelector('input'), b = i.type === 'password'; i.type = b ? 'text' : 'password'; el.innerHTML = ik(b ? 'visibility_off' : 'visibility'); el.setAttribute('aria-label', b ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'); };
@@ -300,13 +311,13 @@ document.addEventListener('submit', function (ev) {
   var f = ev.target; ev.preventDefault();
   if (f.id === 'fMasuk') {
     var b = $('button.utama', f), g = $('#glMasuk'); if (!f.username.value.trim() || !f.password.value) { g.textContent = 'Isi username dan kata sandi.'; return; }
-    b.disabled = true; b.textContent = 'Memeriksa…'; g.textContent = '';
+    b.disabled = true; b.textContent = 'Memeriksa…'; g.textContent = ''; Radar.buka();
     var pk = /^admin/i.test(f.username.value.trim()) ? 'DINAS' : 'PKM', th = +hariIni().slice(0, 4), aw = dataAwal(th, pk);
     /* masuk + kerangka + data halaman pertama dalam satu perjalanan */
     T('auth.login', { username: f.username.value, password: f.password.value }, { penuh: true, sesudah: [['auth.boot', {}]].concat(aw) }).then(function (r) {
-      Data.bersih(); try { sessionStorage.clear(); } catch (x) { } Sesi.masuk(r.data); var s = r.sesudah || []; if (Sesi.me.ganti) return halSandi();
-      if (s[0] && s[0].ok) { pakaiBoot(s[0].data); aw.forEach(function (q, i) { if (s[i + 1] && s[i + 1].ok) Data.isi(q[0], q[1], s[i + 1].data); }); awalST(); location.hash = '#/dash-uks'; kerangkaApp(); Router.gambar(); panas(); } else mulai();
-    }).catch(function (er) { b.disabled = false; b.innerHTML = 'Masuk ' + ik('arrow_forward'); g.textContent = er.message; });
+      Data.bersih(); try { sessionStorage.clear(); } catch (x) { } Sesi.masuk(r.data); var s = r.sesudah || []; if (Sesi.me.ganti) { Radar.tutup(); return halSandi(); }
+      if (s[0] && s[0].ok) { pakaiBoot(s[0].data); aw.forEach(function (q, i) { if (s[i + 1] && s[i + 1].ok) Data.isi(q[0], q[1], s[i + 1].data); }); awalST(); location.hash = '#/dash-uks'; kerangkaApp(); Router.gambar(); panas(); Radar.tutup(); } else mulai();
+    }).catch(function (er) { Radar.tutup(); b.disabled = false; b.innerHTML = 'Masuk ' + ik('arrow_forward'); g.textContent = er.message; f.classList.add('goyang'); setTimeout(function () { f.classList.remove('goyang'); }, 450); f.password.focus(); f.password.select(); });
   }
   if (f.id === 'fSandi') kirimSandi(f, function () { mulai(); });
   if (f.id === 'fGanti') kirimSandi(f, function () { toast('Kata sandi diperbarui.'); f.reset(); $('button.utama', f).disabled = false; });
@@ -318,7 +329,7 @@ document.addEventListener('click', function (ev) {
   if (ev.target.id === 'modal') return Modal.tutup();
   var a = ev.target.closest('[data-a]'); if (!a || a.disabled) return; var n = a.dataset.a, h = Halaman[Router.id]; if (BOOT && h && h.aksi && h.aksi[n]) h.aksi[n](a, ev); else if (AksiUmum[n]) AksiUmum[n](a, ev);
 });
-document.addEventListener('change', function (ev) { var a = ev.target.closest('[data-u]'); if (!a) return; var n = a.dataset.u, h = Halaman[Router.id], v = a.type === 'checkbox' ? a.checked : a.value; if (h && h.ubah && h.ubah[n]) h.ubah[n](v, a); else if (UbahUmum[n]) UbahUmum[n](v, a); });
+document.addEventListener('change', function (ev) { var a = ev.target.closest('[data-u]'); if (!a) return; var n = a.dataset.u, h = Halaman[Router.id], v = a.type === 'checkbox' ? a.checked : a.value; if (h && h.ubah && h.ubah[n]) h.ubah[n](v, a); else if (UbahUmum[n]) UbahUmum[n](v, a); else { var f = (h && h.aksi && h.aksi[n]) || AksiUmum[n]; if (f) f({ dataset: { v: v } }); } });
 document.addEventListener('input', function (ev) { var h = Halaman[Router.id]; if (h && h.ketik && ev.target.closest('#isi')) h.ketik(ev.target, ev); });
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape') { if (Modal.o) Modal.tutup(); document.body.classList.remove('laci'); }

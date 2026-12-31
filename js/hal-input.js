@@ -158,7 +158,7 @@ Halaman['in-uks'] = {
         return '<div class="sub ' + (g.separuh ? 'separuh' : '') + '">' + (g.n ? '<div class="subj"><i>' + no + '</i><h3>' + e(g.n) + '</h3></div>' : '') + '<div class="isian">' + g.field.map(function (q) { return kotakAngka(q, x, baca); }).join('') + ot + '</div></div>';
       }).join('') + '</div>';
     }
-    return kepalaForm(this.judul, x, '<div class="seg kn" role="group" aria-label="Jenjang">' + S.JENJANG.map(function (j) { return '<button type="button" data-a="jenj" data-v="' + j.id + '" aria-pressed="' + (j.id === ST.jenjang) + '">' + e(j.n) + '</button>'; }).join('') + '</div>') + infoForm(x) +
+    return kepalaForm(this.judul, x, pilih('jenj', S.JENJANG.map(function (j) { return { v: j.id, t: 'Jenjang: ' + j.n }; }), ST.jenjang, 'Jenjang')) + infoForm(x) +
       '<div class="kartu langkah">' + B.map(function (y, i) { var sl = i !== ST.bag && bagIsi(x, i) && !kosongBag(x, i).length; return '<button type="button" data-a="bag" data-v="' + i + '" class="' + (sl ? 'sl' : '') + '"' + (i === ST.bag ? ' aria-current="step"' : '') + '><i>' + (sl ? ik('check_circle') : i + 1) + '</i><span>' + e(y.n) + '<small>' + (i === ST.bag ? 'Sedang diisi' : sl ? 'Selesai' : bagIsi(x, i) ? 'Belum lengkap' : 'Belum diisi') + '</small></span></button>'; }).join('') + '</div>' +
       '<section class="kartu frm"><div class="kj"><div><h2>Bagian ' + (ST.bag + 1) + ': ' + e(b.judul) + ' (' + e(jn) + ')</h2><p>' + e(b.sub) + '</p></div>' + tkKotak(x) + '</div>' + isi + '</section>' +
       barAksi(x, ST.bag ? '<button type="button" class="btn" data-a="bag" data-v="' + (ST.bag - 1) + '">' + ik('arrow_back') + 'Kembali</button>' : '', ST.bag < 3 ? '<button type="button" class="btn utama" data-a="bag" data-v="' + (ST.bag + 1) + '">Lanjut ke Bagian ' + (ST.bag + 2) + ik('arrow_forward') + '</button>' : tblKirim(x));
@@ -173,7 +173,7 @@ Halaman['in-uks'] = {
   },
   ketik: function (t) { if (!t.dataset.k) return; var x = fUks(); Form.set(x, t.dataset.k, t.value); Form.tanda(x); this.hitung(); },
   ubah: ubahForm(fUks),
-  aksi: Object.assign({ jenj: function (el) { var v = el.dataset.v; if (v === ST.jenjang) return; tanyaPindah(fUks(), function () { ST.jenjang = v; ST.bag = 0; Router.gambar(true); }); }, bag: function (el) { pindahBag(+el.dataset.v); } }, aksiForm(fUks))
+  aksi: Object.assign({ jenj: function (el) { var v = el.dataset.v; if (v === ST.jenjang) return; var x = fUks(); Router.gambar(true); tanyaPindah(x, function () { ST.jenjang = v; ST.bag = 0; Router.gambar(true); }); }, bag: function (el) { pindahBag(+el.dataset.v); } }, aksiForm(fUks))
 };
 
 /* ================= Input Stratifikasi UKS */
