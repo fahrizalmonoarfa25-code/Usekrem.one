@@ -149,11 +149,11 @@ var Halaman = {}, Router = {
     var h = Halaman[id], el = $('#isi'), seq = ++this.seq, ganti = id !== this.id; this.id = id; document.title = h.judul + ' · USEKREM One';
     if (ganti) { $$('#sisi a').forEach(function (a) { if (a.getAttribute('href') === '#/' + id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); document.body.classList.remove('laci'); if (h.masuk) h.masuk(); }
     var perlu = h.muat ? h.muat() : [], siap = perlu.map(function (x) { return Data.intip(x[0], x[1]); });
-    var tampil = function (d) { if (seq !== me.seq) return; var y = window.scrollY, main = (ganti || !me.diam) && /^(dash-|ang-rekap)/.test(id); me.diam = false; el.classList.toggle('gerak', /^(dash-|ang-rekap)/.test(id)); el.classList.toggle('hidup', main); el.classList.toggle('baru', main && ganti); el.innerHTML = h.html.apply(h, d); if (main) hitungNaik(el); el.classList.remove('redup'); if (h.pasang) h.pasang(el); window.scrollTo(0, ganti && !tetap ? 0 : y); lonceng(); };
+    var tampil = function (d) { if (seq !== me.seq) return; Radar.tutup(); var y = window.scrollY, main = (ganti || !me.diam) && /^(dash-|ang-rekap)/.test(id); me.diam = false; el.classList.toggle('gerak', /^(dash-|ang-rekap)/.test(id)); el.classList.toggle('hidup', main); el.classList.toggle('baru', main && ganti); el.innerHTML = h.html.apply(h, d); if (main) hitungNaik(el); el.classList.remove('redup'); if (h.pasang) h.pasang(el); window.scrollTo(0, ganti && !tetap ? 0 : y); lonceng(); };
     if (siap.every(function (x) { return x !== undefined; })) { tampil(siap); perlu.forEach(function (x) { Q(x[0], x[1]); }); return; }
     var tk = setTimeout(function () { if (seq === me.seq) { if (ganti || !el.children.length) el.innerHTML = kerangka(h); else el.classList.add('redup'); } }, 90);
     Promise.all(perlu.map(function (x) { return Q(x[0], x[1]); })).then(function (d) { clearTimeout(tk); tampil(d); }, function (er) {
-      clearTimeout(tk); if (seq !== me.seq || er.code === 'AUTH_REQUIRED') return; el.classList.remove('redup');
+      clearTimeout(tk); if (seq !== me.seq || er.code === 'AUTH_REQUIRED') return; Radar.tutup(); el.classList.remove('redup');
       el.innerHTML = '<div class="kartu galat-hal">' + ik('cloud_off') + '<b>Data belum dapat dimuat</b><p>' + e(er.message) + '</p><button type="button" class="btn utama" data-a="ulangi">Coba lagi</button></div>';
     });
   },
@@ -278,8 +278,8 @@ function dataAwal(t, peran) { return peran === 'DINAS' ? [['dash.data', { tahun:
 /* ---------- mulai */
 function pakaiBoot(b) { BOOT = b; Sesi.me = b.me; Sesi.tulis(); try { sessionStorage.setItem('uk_boot', JSON.stringify(b)); } catch (x) { } }
 function mulai() {
-  if (!Sesi.me && !Sesi.baca()) return halMasuk();
-  if (Sesi.me.ganti) return halSandi();
+  if (!Sesi.me && !Sesi.baca()) { Radar.tutup(); return halMasuk(); }
+  if (Sesi.me.ganti) { Radar.tutup(); return halSandi(); }
   var b = null; try { b = JSON.parse(sessionStorage.getItem('uk_boot') || 'null'); } catch (x) { }
   var jalan = function () { awalST(); kerangkaApp(); if (typeof Form !== 'undefined') Form.pulih(); Router.gambar(); panas(); };
   if (b && b.me.id === Sesi.me.id) {                                 // muat ulang tab: gambar dari simpanan, periksa di latar
@@ -287,7 +287,7 @@ function mulai() {
     API.panggil('auth.boot', {}, { diam: true }).then(function (n) { if (JSON.stringify(n) !== JSON.stringify(b)) { pakaiBoot(n); kerangkaApp(); Router.gambar(true); } }).catch(function () { });
   } else {
     Radar.buka();
-    API.panggil('auth.boot').then(function (n) { pakaiBoot(n); jalan(); Radar.tutup(); }, function (er) { Radar.tutup(); if (er.code !== 'AUTH_REQUIRED') { $('#app').innerHTML = '<div class="awal"><p>' + e(er.message) + '</p><button type="button" class="btn utama" data-a="mulai">Coba lagi</button></div>'; } });
+    API.panggil('auth.boot').then(function (n) { pakaiBoot(n); jalan(); Radar.batas(); }, function (er) { Radar.tutup(); if (er.code !== 'AUTH_REQUIRED') { $('#app').innerHTML = '<div class="awal"><p>' + e(er.message) + '</p><button type="button" class="btn utama" data-a="mulai">Coba lagi</button></div>'; } });
   }
 }
 AksiUmum.mulai = mulai;
@@ -316,7 +316,7 @@ document.addEventListener('submit', function (ev) {
     /* masuk + kerangka + data halaman pertama dalam satu perjalanan */
     T('auth.login', { username: f.username.value, password: f.password.value }, { penuh: true, sesudah: [['auth.boot', {}]].concat(aw) }).then(function (r) {
       Data.bersih(); try { sessionStorage.clear(); } catch (x) { } Sesi.masuk(r.data); var s = r.sesudah || []; if (Sesi.me.ganti) { Radar.tutup(); return halSandi(); }
-      if (s[0] && s[0].ok) { pakaiBoot(s[0].data); aw.forEach(function (q, i) { if (s[i + 1] && s[i + 1].ok) Data.isi(q[0], q[1], s[i + 1].data); }); awalST(); location.hash = '#/dash-uks'; kerangkaApp(); Router.gambar(); panas(); Radar.tutup(); } else mulai();
+      if (s[0] && s[0].ok) { pakaiBoot(s[0].data); aw.forEach(function (q, i) { if (s[i + 1] && s[i + 1].ok) Data.isi(q[0], q[1], s[i + 1].data); }); awalST(); location.hash = '#/dash-uks'; kerangkaApp(); Router.gambar(); panas(); Radar.batas(); } else mulai();
     }).catch(function (er) { Radar.tutup(); b.disabled = false; b.innerHTML = 'Masuk ' + ik('arrow_forward'); g.textContent = er.message; f.classList.add('goyang'); setTimeout(function () { f.classList.remove('goyang'); }, 450); f.password.focus(); f.password.select(); });
   }
   if (f.id === 'fSandi') kirimSandi(f, function () { mulai(); });
