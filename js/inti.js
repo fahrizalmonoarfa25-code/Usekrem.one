@@ -54,7 +54,7 @@ var TULIS = /\.(simpan|ubah|hapus|reset|aktif|buatSemua|verifikasi|login|gantiSa
 var _muat = 0; function bilah(n) { _muat = Math.max(0, _muat + n); document.documentElement.classList.toggle('memuat', _muat > 0); }
 var API = {
   panggil: function (aksi, payload, o) {
-    o = o || {}; var p = Object.assign({}, payload || {}); if (o.sesudah) p._sesudah = o.sesudah;
+    o = o || {}; var p = Object.assign({}, payload || {}); if (o.sesudah) p._sesudah = o.sesudah; if (o.tahunAktif) p._ta = 1;
     if (!/^https?:\/\/.+/.test(CONFIG.GAS_URL)) return Promise.reject(new ApiError('CONFIG', 'Konfigurasi belum lengkap. Isi GAS_URL di js/config.js.'));
     if (!o.diam) bilah(1);
     return this._kirim({ action: aksi, token: Sesi.token, payload: p }, 0).then(function (r) {
@@ -276,7 +276,9 @@ function panas() {
 function dataAwal(t, peran) { return peran === 'DINAS' ? [['dash.data', { tahun: t, modul: 'UKS' }], ['dash.data', { tahun: t, modul: 'SPM' }], ['dash.data', { tahun: t, modul: 'STR' }], ['adm.laporan', { tahun: t }]] : [['pkm.data', { tahun: t }]]; }
 
 /* ---------- mulai */
-function pakaiBoot(b) { BOOT = b; Sesi.me = b.me; Sesi.tulis(); try { sessionStorage.setItem('uk_boot', JSON.stringify(b)); } catch (x) { } }
+/* tahun aktif diingat di perangkat (hanya angka tahun) agar login berikutnya langsung membawa data yang tepat */
+function tahunTebak() { var t = 0; try { t = +localStorage.getItem('uk_tahun'); } catch (x) { } return t > 2000 && t < 2100 ? t : +hariIni().slice(0, 4); }
+function pakaiBoot(b) { BOOT = b; Sesi.me = b.me; Sesi.tulis(); try { localStorage.setItem('uk_tahun', b.set.tahun); } catch (x) { } try { sessionStorage.setItem('uk_boot', JSON.stringify(b)); } catch (x) { } }
 function mulai() {
   if (!Sesi.me && !Sesi.baca()) { Radar.tutup(); return halMasuk(); }
   if (Sesi.me.ganti) { Radar.tutup(); return halSandi(); }
@@ -312,9 +314,10 @@ document.addEventListener('submit', function (ev) {
   if (f.id === 'fMasuk') {
     var b = $('button.utama', f), g = $('#glMasuk'); if (!f.username.value.trim() || !f.password.value) { g.textContent = 'Isi username dan kata sandi.'; return; }
     b.disabled = true; b.textContent = 'Memeriksa…'; g.textContent = ''; Radar.buka();
-    var pk = /^admin/i.test(f.username.value.trim()) ? 'DINAS' : 'PKM', th = +hariIni().slice(0, 4), aw = dataAwal(th, pk);
+    var pk = /^admin/i.test(f.username.value.trim()) ? 'DINAS' : 'PKM', th = tahunTebak(), aw = dataAwal(th, pk);
     /* masuk + kerangka + data halaman pertama dalam satu perjalanan */
-    T('auth.login', { username: f.username.value, password: f.password.value }, { penuh: true, sesudah: [['auth.boot', {}]].concat(aw) }).then(function (r) {
+    T('auth.login', { username: f.username.value, password: f.password.value }, { penuh: true, tahunAktif: 1, sesudah: [['auth.boot', {}]].concat(aw) }).then(function (r) {
+      if (r.tahun) aw = dataAwal(r.tahun, pk);                        // server mengganti tebakan dengan tahun aktif
       Data.bersih(); try { sessionStorage.clear(); } catch (x) { } Sesi.masuk(r.data); var s = r.sesudah || []; if (Sesi.me.ganti) { Radar.tutup(); return halSandi(); }
       if (s[0] && s[0].ok) { pakaiBoot(s[0].data); aw.forEach(function (q, i) { if (s[i + 1] && s[i + 1].ok) Data.isi(q[0], q[1], s[i + 1].data); }); awalST(); location.hash = '#/dash-uks'; kerangkaApp(); Router.gambar(); panas(); Radar.batas(); } else mulai();
     }).catch(function (er) { Radar.tutup(); b.disabled = false; b.innerHTML = 'Masuk ' + ik('arrow_forward'); g.textContent = er.message; f.classList.add('goyang'); setTimeout(function () { f.classList.remove('goyang'); }, 450); f.password.focus(); f.password.select(); });
