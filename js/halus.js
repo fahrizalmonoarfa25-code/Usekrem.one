@@ -45,11 +45,40 @@
     return semua('.kpi .ka b,.angka-besar b,.donat>div>b,.lp-kartu b', el).map(function (b, i) {
       if (b.children.length) return null; var t = b.textContent, m = t.match(/\d[\d.]*(,\d+)?/); if (!m) return null;
       var des = (m[1] || ',').length - 1, f = new Intl.NumberFormat('id-ID', { minimumFractionDigits: des, maximumFractionDigits: des }), a = t.slice(0, m.index), z = t.slice(m.index + m[0].length), v = parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
-      return { kunci: 'n' + i, ke: [v], nol: [0], urut: 0, tulis: function (n) { b.textContent = a + f.format(n[0]) + z; }, selesai: function () { b.textContent = t; } };
+      return { kunci: 'n' + i, ke: [v], nol: [0], urut: 0, b: b, tulis: function (n) { b.textContent = a + f.format(n[0]) + z; }, selesai: function () { b.textContent = t; b.style.width = b.style.flex = b.style.whiteSpace = ''; if (!b.getAttribute('style')) b.removeAttribute('style'); } };
     }).filter(Boolean);
   }
 
+  /* lebar angka dikunci pada lebar akhirnya, sehingga teks lain di kotak tidak ikut bergeser saat angka menghitung */
+  function kunciLebar(L) {
+    var A = L.filter(function (x) { return x.b; }), w = A.map(function (x) { var r = document.createRange(); r.selectNodeContents(x.b); return [Math.ceil(x.b.getBoundingClientRect().width * 100) / 100, r.getClientRects().length]; });
+    return A.filter(function (x, i) { if (w[i][1] !== 1) return true; x.b.style.width = w[i][0] + 'px'; x.b.style.flex = 'none'; x.b.style.whiteSpace = 'nowrap'; return false; });   // angka lebih dari satu baris: tidak dihitung naik
+  }
+  /* cahaya yang menyusuri garis: titik lembut beserta ekornya, digerakkan transform saja */
+  var jam = 0, nyala = [];
+  function padam() { clearTimeout(jam); nyala.forEach(function (a) { a.cancel(); }); nyala = []; if (isi) semua('.rel-cahaya', isi).forEach(function (x) { x.remove(); }); }   // animasi halaman lama dihentikan
+  function jalankan(a) { a.startTime = 0; nyala.push(a); }
+  function cahaya() {
+    padam();
+    semua('.garis-g', isi).forEach(function (s) {
+      var k = s.getBoundingClientRect(), p = s.parentElement, q = p.getBoundingClientRect(), sk = k.width / +s.getAttribute('viewBox').split(' ')[2]; if (!k.width) return;
+      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+      var rel = document.createElement('div'); rel.className = 'rel-cahaya'; rel.setAttribute('aria-hidden', 'true'); rel.style.cssText = 'left:' + (k.left - q.left - p.clientLeft + p.scrollLeft) + 'px;top:' + (k.top - q.top - p.clientTop + p.scrollTop) + 'px;width:' + k.width + 'px;height:' + k.height + 'px';
+      semua('.cahaya', s).forEach(function (c, z) {
+        var pj = c.getTotalLength(), N = 48, T = [], w = c.getAttribute('stroke'); if (!pj) return; for (var i = 0; i <= N; i++) { var t = c.getPointAtLength(pj * i / N); T.push([t.x * sk, t.y * sk]); }
+        for (var e = 0; e < 12; e++) {
+          var n = document.createElement('i'), b = 1 - e * .055; n.style.background = 'radial-gradient(circle, ' + w + ' 0 18%, transparent 62%)'; rel.appendChild(n);
+          jalankan(n.animate(T.map(function (v, i) { var f = i / N, o = Math.min(1, f / .1, (1 - f) / .1) * (.62 - e * .05); return { transform: 'translate3d(' + v[0].toFixed(2) + 'px,' + v[1].toFixed(2) + 'px,0) scale(' + b.toFixed(2) + ')', opacity: Math.max(0, o), offset: f * .8 }; }).concat([{ transform: 'translate3d(' + T[N][0].toFixed(2) + 'px,' + T[N][1].toFixed(2) + 'px,0)', opacity: 0, offset: 1 }]), { duration: 7000, iterations: Infinity, delay: z * 2200 + e * 32 }));
+        }
+      });
+      semua('.dg', s).forEach(function (c) { var n = document.createElement('i'), v = 'translate3d(' + c.getAttribute('cx') * sk + 'px,' + c.getAttribute('cy') * sk + 'px,0) scale('; n.style.background = c.getAttribute('fill'); rel.appendChild(n); jalankan(n.animate([{ transform: v + '.5)', opacity: .5 }, { transform: v + '1.7)', opacity: 0, offset: .7 }, { transform: v + '1.7)', opacity: 0 }], { duration: 2800, iterations: Infinity, easing: 'ease-out' })); });
+      p.appendChild(rel);
+    });
+  }
+  function jadwalCahaya(t) { clearTimeout(jam); jam = setTimeout(function () { if (isi && isi.classList.contains('gerak')) cahaya(); }, t); }
+
   function mulai() {
+    padam();
     if (!isi || isi.querySelector('.rgk')) return;                       // kerangka: tunggu isi sebenarnya
     if (!isi.classList.contains('gerak')) { lama = {}; hal = ''; jalan++; return; }
     var pindah = hal === Router.id, L = bacaAngka(isi); hal = Router.id;
@@ -67,6 +96,8 @@
     });
     /* kilau yang terus berputar melanjutkan putarannya, tidak melompat ke awal */
     if (isi.getAnimations) isi.getAnimations({ subtree: true }).forEach(function (a) { var t = a.effect && a.effect.getTiming(); if (t && t.iterations === Infinity) a.startTime = 0; });
+    var lewati = kunciLebar(L); if (lewati.length) L = L.filter(function (x) { if (lewati.indexOf(x) < 0) return true; x.kini = x.ke.slice(); return false; });
+    jadwalCahaya(L.some(function (x) { return x.garis; }) ? 1750 : 60);
     var id = ++jalan; if (!L.length) return; var t0 = performance.now(); L.forEach(function (x) { x.tulis(x.kini); });
     requestAnimationFrame(function langkah(t) {
       if (id !== jalan) return; var sisa = false, dt = Math.max(0, t - t0);
@@ -83,7 +114,8 @@
   if (!tenang.matches) {
     document.documentElement.classList.add('halus');
     window.hitungNaik = function () { };                                 // angka kini ikut mengalir bersama chart
-    var amat = new MutationObserver(mulai), pasang = function () { var el = document.getElementById('isi'); if (el === isi) return; isi = el; lama = {}; hal = ''; jalan++; amat.disconnect(); if (isi) { amat.observe(isi, { childList: true }); if (isi.children.length) mulai(); } };
+    var amat = new MutationObserver(mulai), pasang = function () { var el = document.getElementById('isi'); if (el === isi) return; padam(); isi = el; lama = {}; hal = ''; jalan++; amat.disconnect(); if (isi) { amat.observe(isi, { childList: true }); if (isi.children.length) mulai(); } };
+    window.addEventListener('resize', function () { jadwalCahaya(250); });
     new MutationObserver(pasang).observe(document.getElementById('app'), { childList: true }); pasang();
   }
 })();
