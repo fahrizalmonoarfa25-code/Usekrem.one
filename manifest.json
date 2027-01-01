@@ -10,8 +10,8 @@
   "background_color": "#FFFFFF",
   "theme_color": "#1F4A40",
   "icons": [
-    { "src": "./ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./ikon/ikon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "./ikon/uks-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./ikon/uks-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./ikon/uks-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

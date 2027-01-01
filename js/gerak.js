@@ -4,6 +4,8 @@
  * Semua gerakan memakai transform/opacity agar dikerjakan kartu grafis.
  * ===================================================================== */
 'use strict';
+/* iPhone/iPad mengubah latar transparan menjadi hitam, jadi khusus perangkat itu ikonnya memakai latar putih */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) { var lkApple = document.createElement('link'); lkApple.rel = 'apple-touch-icon'; lkApple.href = './ikon/uks-apple.png'; document.head.appendChild(lkApple); }
 (function () {
   var tenang = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!Element.prototype.animate) return;
