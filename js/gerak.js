@@ -23,7 +23,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) { var lkApple = document.creat
     tulis: [['none', 'rotate(-12deg) translate(-1px,1px)', 'rotate(7deg) translate(2px,-1px)', 'rotate(-6deg)', 'none'], 800, '30% 80%'],
     goyang: [['none', 'translateX(-2.5px) rotate(-5deg)', 'translateX(2.5px) rotate(5deg)', 'translateX(-1.5px)', 'none'], 600],
     balik: [['perspective(120px) rotateY(0)', 'perspective(120px) rotateY(180deg) scale(1.1)', 'perspective(120px) rotateY(360deg)'], 900],
-    lembut: [['none', 'translateY(-1.5px) rotate(-7deg) scale(1.1)', 'translateY(0) rotate(4deg) scale(1.05)', 'none'], 1500],
+    lembut: [['none', 'translateY(-1.5px) rotate(-7deg) scale(1.1)', 'translateY(0) rotate(4deg) scale(1.05)', 'none'], 800],
     letup: [['none', 'scale(.88) rotate(-5deg)', 'scale(1.22) rotate(5deg)', 'scale(1)'], 700]
   };
   var JENIS = {
@@ -53,7 +53,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) { var lkApple = document.creat
   document.addEventListener('pointerover', function (e) {
     var w = e.target.closest && e.target.closest(WADAH); if (w === dari) return; dari = w; if (!w || w.disabled) return;
     var svg = w.matches('.ik') ? w : w.querySelector('.ik'); mainkan(svg);
-    if (w.classList.contains('kpi') && !tenang.matches) { var i = w.querySelector('.kl > i'); if (i) i.animate([{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1.2)', opacity: .32, offset: .25 }, { transform: 'scale(1.75)', opacity: 0 }], { duration: 1500, easing: 'ease-out', pseudoElement: '::after' }); }
+    if (w.classList.contains('kpi') && !tenang.matches) { var i = w.querySelector('.kl > i'); if (i) i.animate([{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1.2)', opacity: .32, offset: .25 }, { transform: 'scale(1.75)', opacity: 0 }], { duration: 850, easing: 'ease-out', pseudoElement: '::after' }); }
   }, { passive: true });
 
   /* Sidebar: latar menu aktif meluncur, bayangan kursor mengikuti */

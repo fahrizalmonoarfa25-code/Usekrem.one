@@ -148,7 +148,7 @@ button.pl { text-align: left; } .g2 .tbl .pil { white-space: normal; text-align:
 .hidup .bl i, .hidup .tumpuk p i { transform-origin: left; animation: ulur .8s cubic-bezier(.2,.8,.3,1) both; } @keyframes ulur { from { transform: scaleX(0); } }
 .kpi b, .angka-besar b, .donat b { font-variant-numeric: tabular-nums; } .btg-dlm > div:hover p i { filter: brightness(1.12); }
 /* grafik yang terus bergerak: kilau halus di atas data, angka dan bentuk data tidak berubah */
-.gerak .donat::before, .gerak .donat::after { content: ''; position: absolute; background: center/100% 100% no-repeat; will-change: transform; pointer-events: none; animation: putar 7.5s linear infinite; } .gerak .donat::before { inset: -11px; background-image: url(../img/komet.webp); } .gerak .donat::after { inset: 0; background-image: url(../img/kilau-donat.webp); } .gerak .donat.cincin::after { background-image: url(../img/kilau-cincin.webp); } .gerak .donat.cincin { margin-top: 10px; margin-bottom: 10px; } @keyframes putar { to { transform: rotate(360deg); } }
+.gerak .donat::before, .gerak .donat::after { content: ''; position: absolute; background: center/100% 100% no-repeat; will-change: transform; pointer-events: none; animation: putar 4s linear infinite; } .gerak .donat::before { inset: -11px; background-image: url(../img/komet.webp); } .gerak .donat::after { inset: 0; background-image: url(../img/kilau-donat.webp); } .gerak .donat.cincin::after { background-image: url(../img/kilau-cincin.webp); } .gerak .donat.cincin { margin-top: 10px; margin-bottom: 10px; } @keyframes putar { to { transform: rotate(360deg); } }
 .garis-g .cahaya { stroke-dasharray: 7 200; stroke-dashoffset: 7; opacity: 0; pointer-events: none; } .gerak .cahaya { animation: jalan 4.2s linear infinite; } @keyframes jalan { 0% { stroke-dashoffset: 7; opacity: 0; } 8% { opacity: .95; } 78% { opacity: .95; } 86%, 100% { stroke-dashoffset: -100; opacity: 0; } }
 .btg p i, .gerak .bl i, .tumpuk p { position: relative; overflow: hidden; }
 .gerak .btg p i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, transparent, rgba(255,255,255,.65), transparent); transform: translateY(110%); animation: naikkilau 4.4s ease-in-out infinite; animation-delay: calc(1s + var(--u, 0) * 90ms); } @keyframes naikkilau { 0% { transform: translateY(110%); } 26%, 100% { transform: translateY(-110%); } }
@@ -202,16 +202,16 @@ html:has(#radar:not(.lp)) { overflow: hidden; }
 .halus .gerak .garis-g > text { animation: tampilkan .5s ease-out both; }
 
 /* v1.9.8: chart berayun lembut seperti terapung; panjang busur dan tinggi batang (datanya) tidak berubah */
-.gerak .donat svg { animation: ayunchart 7s ease-in-out infinite; will-change: transform; } @keyframes ayunchart { 0%, 100% { transform: rotate(-5deg) scale(1); } 50% { transform: rotate(5deg) scale(1.018); } }
-.halus .gerak .btg p i, .gerak .btg p i { animation: ombak 4.8s ease-in-out infinite; animation-delay: calc(var(--u, 0) * .16s) !important; } @keyframes ombak { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-.halus .gerak .gi, .halus .gerak .gu { animation: apunggaris 6s ease-in-out infinite; } @keyframes apunggaris { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
-.gerak .cahaya { animation-duration: 6.5s; animation-timing-function: ease-in-out; } .gerak .btg p i::after { animation-duration: 6.5s; } .gerak .bl i::after, .gerak .tumpuk p::after { animation-duration: 6s; }
+.gerak .donat svg { animation: ayunchart 4.4s ease-in-out infinite; will-change: transform; } @keyframes ayunchart { 0%, 100% { transform: rotate(-5deg) scale(1); } 50% { transform: rotate(5deg) scale(1.018); } }
+.halus .gerak .btg p i, .gerak .btg p i { animation: ombak 3.2s ease-in-out infinite; animation-delay: calc(var(--u, 0) * .11s) !important; } @keyframes ombak { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.halus .gerak .gi, .halus .gerak .gu { animation: apunggaris 4s ease-in-out infinite; } @keyframes apunggaris { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
+.gerak .cahaya { animation-duration: 6.5s; animation-timing-function: ease-in-out; } .gerak .btg p i::after { animation-duration: 4.4s; } .gerak .bl i::after, .gerak .tumpuk p::after { animation-duration: 4s; }
 @media (prefers-reduced-motion: reduce) { .gerak .donat::before, .gerak .donat::after { display: none; } .halus .gerak .gi, .gerak .btg p i, .gerak .donat svg { animation: none !important; } }
 
 /* v1.9.9: kotak KPI terangkat perlahan. ::after menjaga area kursor tetap sama saat kotak naik (tidak bergetar di tepi bawah); bayangan hanya memakai opacity */
 .kpi { position: relative; } .kpi::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 10px 26px rgba(31,74,64,.13); opacity: 0; pointer-events: none; }
-@media (hover: hover) { .kpi { will-change: transform; transition: transform .65s cubic-bezier(.4,0,.2,1); } .kpi::before { transition: opacity .65s cubic-bezier(.4,0,.2,1); } .kpi::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6px; } .kpi:hover { transform: translateY(-4px); } .kpi:hover::before { opacity: 1; } }
-.baru .kpi { animation: munculkpi .8s cubic-bezier(.25,.6,.3,1) backwards; } @keyframes munculkpi { from { opacity: 0; transform: translateY(8px); } }
+@media (hover: hover) { .kpi { will-change: transform; transition: transform .3s cubic-bezier(.35,0,.25,1); } .kpi::before { transition: opacity .3s cubic-bezier(.35,0,.25,1); } .kpi::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 6px; } .kpi:hover { transform: translateY(-4px); } .kpi:hover::before { opacity: 1; } }
+.baru .kpi { animation: munculkpi .45s cubic-bezier(.25,.6,.3,1) backwards; } @keyframes munculkpi { from { opacity: 0; transform: translateY(8px); } }
 
 /* v1.9.10: cahaya garis memakai titik yang digeser kartu grafis (js/halus.js), tidak lagi melukis ulang grafik terus-menerus */
 .halus .garis-g .cahaya, .halus .garis-g .dg { display: none; } .rel-cahaya { position: absolute; pointer-events: none; overflow: hidden; } .rel-cahaya i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; opacity: 0; will-change: transform, opacity; }

@@ -5,7 +5,7 @@
  * ===================================================================== */
 'use strict';
 (function () {
-  var tenang = window.matchMedia('(prefers-reduced-motion: reduce)'), isi = null, lama = {}, hal = '', jalan = 0, LAMA_PINDAH = 850, LAMA_MASUK = 1250;
+  var tenang = window.matchMedia('(prefers-reduced-motion: reduce)'), isi = null, lama = {}, hal = '', jalan = 0, LAMA_PINDAH = 560, LAMA_MASUK = 850;
   var K = function (p) { return p <= 0 ? 0 : p >= 1 ? 1 : p; };
   var ikut = function (p) { p = K(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };            // pindah nilai
   var mekar = function (p) { return 1 - Math.pow(1 - K(p), 4); };                                                     // pertama tampil
@@ -68,10 +68,10 @@
         var pj = c.getTotalLength(), N = 48, T = [], w = c.getAttribute('stroke'); if (!pj) return; for (var i = 0; i <= N; i++) { var t = c.getPointAtLength(pj * i / N); T.push([t.x * sk, t.y * sk]); }
         for (var e = 0; e < 12; e++) {
           var n = document.createElement('i'), b = 1 - e * .055; n.style.background = 'radial-gradient(circle, ' + w + ' 0 18%, transparent 62%)'; rel.appendChild(n);
-          jalankan(n.animate(T.map(function (v, i) { var f = i / N, o = Math.min(1, f / .1, (1 - f) / .1) * (.62 - e * .05); return { transform: 'translate3d(' + v[0].toFixed(2) + 'px,' + v[1].toFixed(2) + 'px,0) scale(' + b.toFixed(2) + ')', opacity: Math.max(0, o), offset: f * .8 }; }).concat([{ transform: 'translate3d(' + T[N][0].toFixed(2) + 'px,' + T[N][1].toFixed(2) + 'px,0)', opacity: 0, offset: 1 }]), { duration: 7000, iterations: Infinity, delay: z * 2200 + e * 32 }));
+          jalankan(n.animate(T.map(function (v, i) { var f = i / N, o = Math.min(1, f / .1, (1 - f) / .1) * (.62 - e * .05); return { transform: 'translate3d(' + v[0].toFixed(2) + 'px,' + v[1].toFixed(2) + 'px,0) scale(' + b.toFixed(2) + ')', opacity: Math.max(0, o), offset: f * .8 }; }).concat([{ transform: 'translate3d(' + T[N][0].toFixed(2) + 'px,' + T[N][1].toFixed(2) + 'px,0)', opacity: 0, offset: 1 }]), { duration: 4200, iterations: Infinity, delay: z * 1300 + e * 20 }));
         }
       });
-      semua('.dg', s).forEach(function (c) { var n = document.createElement('i'), v = 'translate3d(' + c.getAttribute('cx') * sk + 'px,' + c.getAttribute('cy') * sk + 'px,0) scale('; n.style.background = c.getAttribute('fill'); rel.appendChild(n); jalankan(n.animate([{ transform: v + '.5)', opacity: .5 }, { transform: v + '1.7)', opacity: 0, offset: .7 }, { transform: v + '1.7)', opacity: 0 }], { duration: 2800, iterations: Infinity, easing: 'ease-out' })); });
+      semua('.dg', s).forEach(function (c) { var n = document.createElement('i'), v = 'translate3d(' + c.getAttribute('cx') * sk + 'px,' + c.getAttribute('cy') * sk + 'px,0) scale('; n.style.background = c.getAttribute('fill'); rel.appendChild(n); jalankan(n.animate([{ transform: v + '.5)', opacity: .5 }, { transform: v + '1.7)', opacity: 0, offset: .7 }, { transform: v + '1.7)', opacity: 0 }], { duration: 2000, iterations: Infinity, easing: 'ease-out' })); });
       p.appendChild(rel);
     });
   }
@@ -97,7 +97,7 @@
     /* kilau yang terus berputar melanjutkan putarannya, tidak melompat ke awal */
     if (isi.getAnimations) isi.getAnimations({ subtree: true }).forEach(function (a) { var t = a.effect && a.effect.getTiming(); if (t && t.iterations === Infinity) a.startTime = 0; });
     var lewati = kunciLebar(L); if (lewati.length) L = L.filter(function (x) { if (lewati.indexOf(x) < 0) return true; x.kini = x.ke.slice(); return false; });
-    jadwalCahaya(L.some(function (x) { return x.garis; }) ? 1750 : 60);
+    jadwalCahaya(L.some(function (x) { return x.garis; }) ? 1300 : 60);
     var id = ++jalan; if (!L.length) return; var t0 = performance.now(); L.forEach(function (x) { x.tulis(x.kini); });
     requestAnimationFrame(function langkah(t) {
       if (id !== jalan) return; var sisa = false, dt = Math.max(0, t - t0);
